@@ -4,7 +4,7 @@ import { data, session, isCloud } from './store.js';
 import * as P from './perms.js';
 import { today, diffDays, fmtShort, fmtTime, norm, dateOf, parseISO, addDays } from './util.js';
 
-export const APP_VERSION = '10.13.7';
+export const APP_VERSION = '10.14.0';
 
 // ───────────── Tipos de perfil (los asigna el administrador en modo nube) ─────────────
 // Cada tipo decide qué categorías de evento y de Mi Informe se ofrecen. Lo ya guardado se sigue viendo igual.
@@ -191,8 +191,12 @@ export function nextDue(repeat, due, t) {
 // dar un solo paso la dejaría otra vez vencida (y arrastrarías ese retraso para siempre): aquí se
 // saltan los ciclos que ya pasaron. Devuelve también cuántos se saltaron, para poder decírselo.
 export function nextDueFuture(repeat, due, t, hoy = today()) {
+  // Al saltar los ciclos pasados hay que llevarse el ancla (el día 31, el «último jueves»).
+  // Si no, cada salto la recalcula desde una fecha intermedia y la cadena se desvía: un
+  // «último jueves» saltado una vez se convertía en «4.º jueves» para siempre.
+  const anclado = due ? { ...t, ...repeatAnchor(due, t) } : t;
   let fecha = nextDue(repeat, due, t), saltados = 0;
-  while (fecha && fecha <= hoy && saltados < 400) { fecha = nextDue(repeat, fecha, t); saltados++; }
+  while (fecha && fecha <= hoy && saltados < 400) { fecha = nextDue(repeat, fecha, anclado); saltados++; }
   return { due: fecha, saltados };
 }
 // ¿Esa fecha ya se pasó del tope que pusiste («hasta» o «tantas veces»)?

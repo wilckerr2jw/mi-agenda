@@ -283,7 +283,7 @@ export function hoy() {
     ...Pg.hoyNotices(),
     ...Lp.hoyNotices(),
     ...Tb.hoyNotices(),
-    isCloud ? '' : `<button class="log-now" data-a="settings">📍 <span><b>Modo local</b><small>Tus datos están solo en este teléfono. Toca para ver cómo sincronizarlos.</small></span></button>`,
+    isCloud || store.enDemo ? '' : `<button class="log-now" data-a="settings">📍 <span><b>Modo local</b><small>Tus datos están solo en este teléfono. Toca para ver cómo sincronizarlos.</small></span></button>`,
     (() => { let last = ''; try { last = localStorage.getItem('miagenda.ultimoRespaldo') || ''; } catch { return ''; } const old = !last || (Date.parse(t) - Date.parse(last)) / 864e5 >= 14; return old && d.getDay() === 0 ? `<button class="log-now" data-a="backup-drive">☁️ <span><b>Guarda tu respaldo en Google Drive</b><small>${last ? `El último fue el ${esc(fmtShort(last))}.` : 'Todavía no has guardado uno desde este teléfono.'} Toca para guardarlo.</small></span></button>` : ''; })()
   ]);
 
@@ -306,6 +306,7 @@ export function hoy() {
     </div>
     ${actions()}
   </header>
+  ${store.enDemo ? '<button type="button" class="log-now demo-now" data-a="set-sec" data-v="demo">🧪 <span><b>Modo demostración</b><small>Esto es una congregación inventada. Tus datos de verdad están guardados aparte, intactos. Toca para salir.</small></span></button>' : ''}
   ${updateBanner()}
   ${assignedNotice()}
   ${juntaHoy ? `<button class="btn primary junta-now" data-a="junta-start" data-id="${esc(juntaHoy.id)}">▶ Iniciar la junta de hoy<small>${esc(juntaHoy.title)}${juntaHoy.time ? ` · ${fmtTime(juntaHoy.time)}` : ''}</small></button>` : ''}

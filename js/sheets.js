@@ -24,6 +24,7 @@ import * as Tb from './tablero.js';
 import * as Lp from './limpieza.js';
 import * as Pg from './programa.js';
 import { updateBanner } from './pwa.js';
+import * as Demo from './demo.js';
 import { shareBlock, itemSheet as sharedItemSheet } from './compartido.js';
 import { newsHtml } from './adminhub.js';
 
@@ -2969,6 +2970,7 @@ const SETTINGS_SECS = [
   { id: 'novedades', ic: '📰', n: 'Novedades', d: 'Lo nuevo de la app (se actualiza sola, sin avisos)', k: 'novedades versión cambios nuevo actualización actualizar' },
   { id: 'nombres', ic: '👥', n: 'Nombres enlazados', d: 'Cómo se escriben en los papeles y a quién son', k: 'nombres enlazar alias apodos importar reconocer personas' },
   { id: 'ayuda', ic: '❓', n: 'Ayuda', d: 'Guía, recorrido e instalar en el teléfono', k: 'ayuda guía recorrido instalar' },
+  { id: 'demo', ic: '🧪', n: 'Modo demostración', d: 'Probar la app con una congregación inventada', k: 'demo demostración prueba pruebas ficticio inventado ejemplo practicar enseñar' },
   { id: 'admin', ic: '🛡️', n: 'Administración', d: 'Aprobar cuentas, sus funciones y plantillas', k: 'administrar usuarios cuentas aprobar funciones permisos plantillas', admin: true },
 ];
 
@@ -3003,6 +3005,19 @@ function settingsSection(id) {
       <div class="stack pad"><button class="btn primary" data-a="profile">Editar mi perfil</button>
       ${isCloud ? '<button class="btn ghost danger" data-a="signout">Cerrar sesión</button>' : ''}</div>
       ${isCloud ? '' : '<p class="hint pad">Para sincronizar entre dispositivos, pega tu configuración de Firebase en <code>js/config.js</code>. Todo lo que guardes ahora se puede pasar después con «Restaurar respaldo».</p>'}`,
+    demo: () => {
+      const on = Demo.encendido();
+      const sem = Demo.sembrar(today());
+      const cuenta = `${sem.people.length} personas, ${sem.groups.length} grupos, ${sem.depts.length} departamentos, ${sem.tasks.length} tareas, ${sem.events.length} eventos, ${sem.entries.length} registros de informe`;
+      return `<p>${on ? 'Estás en <b>modo demostración</b>: todo lo que ves es una congregación inventada.' : 'Prueba cada módulo con una congregación inventada, sin tocar nada de lo tuyo.'}</p>
+      <p class="hint">Mientras está encendido, la app trabaja <b>solo en este teléfono</b>: no guarda nada en la nube, no comparte nada y nadie más lo ve. Tus datos de verdad se quedan como están y vuelven al apagarlo.</p>
+      <div class="stack pad">${on
+        ? `<button class="btn ghost" data-a="demo-reset">↻ Empezar la demostración de nuevo</button>
+           <button class="btn primary" data-a="demo-off">Salir del modo demostración</button>`
+        : '<button class="btn primary" data-a="demo-on">Entrar en modo demostración</button>'}</div>
+      <p class="hint pad">Trae ${esc(cuenta)}, reuniones con acuerdos, notas, limpieza, asistencia y el programa de las reuniones.</p>
+      <p class="hint pad">Al entrar y al salir la app se recarga, para que no quede ningún dato del otro lado.</p>`;
+    },
     apariencia: () => {
       const t = Theme.pref();
       return `<p class="hint pick-h">Tema</p>

@@ -195,3 +195,29 @@ test('una tarea que no se repite no tiene hija que quitar', () => {
   limpiar();
   assert.equal(M.repeatChild({ id: 'z' }), null);
 });
+
+// ───── 7. Al saltar los ciclos pasados no se pierde el ancla ─────
+
+test('mensual-semana saltado: el «último jueves» sigue siendo el último, no el 4.º', () => {
+  // 29 oct 2026 es el 5.º (y último) jueves. Si la marco el 30 de noviembre, el ciclo de
+  // noviembre (26) ya pasó: hay que saltarlo y caer en el ÚLTIMO jueves de diciembre (31).
+  const t = { id: 'a', repeat: 'mensual-semana', due: '2026-10-29' };
+  const n = M.repeatNext(t, 'b', '2026-11-30');
+  assert.equal(n.due, '2026-12-31');
+  assert.equal(n.repeatNth, 'last');
+});
+
+test('mensual saltado: el día 31 sigue siendo 31 después de pasar por meses cortos', () => {
+  const t = { id: 'a', repeat: 'mensual', due: '2026-12-31' };
+  const n = M.repeatNext(t, 'b', '2027-03-15');   // se saltan enero y febrero
+  assert.equal(n.due, '2027-03-31');
+  assert.equal(n.repeatDay, 31);
+});
+
+test('semanal saltado: sigue cayendo en el mismo día de la semana', () => {
+  const dia = iso => new Date(`${iso}T12:00:00`).getDay();
+  const t = { id: 'a', repeat: 'semanal', due: '2026-09-07' };   // lunes
+  const n = M.repeatNext(t, 'b', '2026-11-30');
+  assert.equal(dia(n.due), 1);
+  assert.ok(n.due > '2026-11-30');
+});

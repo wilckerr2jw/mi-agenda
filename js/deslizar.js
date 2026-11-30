@@ -21,7 +21,7 @@ let act = null;   // { row, x0, y0, eje: ''|'x'|'y', dx }
 
 const tareaDe = el => el?.closest?.('.row.task:not(.is-done):not(.shared-in)');
 // El circulito y el asa de arrastrar tienen lo suyo: ahí no empezamos a deslizar
-const zonaViva = el => el?.closest?.('.chk, .drag, [draggable="true"]');
+const zonaViva = el => el?.closest?.('.chk, .tdrag, [draggable="true"]');
 
 // El letrero («✓ Hecha», «Mañana →») es un elemento de verdad, no un ::after de la fila:
 // esas filas no dejan pintar sus pseudoelementos, y así además se coloca justo en el hueco.

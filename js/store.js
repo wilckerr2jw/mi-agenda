@@ -21,7 +21,14 @@ export const data = Object.fromEntries(COLS.map(c => [c, []]));
 // Estado de la sesión en modo nube: si es administrador y qué tipo de perfil tiene asignado
 export const session = { isAdmin: false, type: '', legacy: false, allow: [], deny: [], templates: null };
 
-export const isCloud = !!(firebaseConfig && firebaseConfig.apiKey && !/^PEGA/i.test(firebaseConfig.apiKey));
+// ───── Modo demostración (js/demo.js) ─────
+// Se lee AQUÍ, al cargar, y a propósito: con el modo demo encendido `isCloud` nace en falso,
+// así que la app entera trabaja como en modo local y NADA llega a Firestore —ni guardar, ni
+// compartir, ni listar cuentas—. No hay que acordarse de bloquear cada llamada: la conexión
+// ni siquiera se abre. Los datos de prueba van además a su propia llave (ver LS_KEY abajo).
+export const enDemo = (() => { try { return localStorage.getItem('miagenda.demo') === '1'; } catch { return false; } })();
+
+export const isCloud = !enDemo && !!(firebaseConfig && firebaseConfig.apiKey && !/^PEGA/i.test(firebaseConfig.apiKey));
 
 // ---------- Aviso de cambios (agrupado por fotograma para no repintar de más) ----------
 // Se agrupa por fotograma, pero con un temporizador de respaldo: con la pantalla apagada o
@@ -274,18 +281,22 @@ export async function loadBackup(b, cols = COLS) {
 }
 
 // ═════════════════════════════ MODO LOCAL ═════════════════════════════
+// Dos llaves distintas: la tuya de siempre y la de la congregación de prueba. Mientras el modo
+// demo está encendido solo se toca la segunda, así que tus datos no se mezclan ni se pierden.
 const LS_KEY = 'miagenda.datos.v1';
+const LS_DEMO = 'miagenda.datos.demo';
+const llaveDatos = () => (enDemo ? LS_DEMO : LS_KEY);
 
 export const local = {
   start() {
     try {
-      const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+      const saved = JSON.parse(localStorage.getItem(llaveDatos()) || '{}');
       COLS.forEach(c => { data[c] = Array.isArray(saved[c]) ? saved[c] : []; });
     } catch { /* datos dañados: se empieza en blanco */ }
     notify();
   },
   persist() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(data)); }
+    try { localStorage.setItem(llaveDatos(), JSON.stringify(data)); }
     catch (e) { onError(e); }
   },
 };

@@ -7,7 +7,7 @@ const M = await import('../js/model.js');
 test('mensual: el 31 pasa por el 28 de febrero y vuelve al 31', () => {
   let t = { id: 't1', title: 'Informe', repeat: 'mensual', due: '2027-01-31' };
   const seen = [];
-  for (let i = 0; i < 3; i++) { t = M.repeatNext(t, `t${i + 2}`); seen.push(t.due); }
+  for (let i = 0; i < 3; i++) { t = M.repeatNext(t, `t${i + 2}`, '2027-01-01'); seen.push(t.due); }
   assert.deepEqual(seen, ['2027-02-28', '2027-03-31', '2027-04-30']);
   assert.equal(t.repeatDay, 31);
   assert.equal(M.repeatLabel(t.repeat, t.due, t), 'Cada mes, el día 31');
@@ -22,7 +22,7 @@ test('mensual-semana: el último jueves sigue siendo el último', () => {
   // 29 de octubre de 2026 es el 5.º (y último) jueves
   let t = { id: 'a', repeat: 'mensual-semana', due: '2026-10-29' };
   const seen = [];
-  for (let i = 0; i < 4; i++) { t = M.repeatNext(t, `b${i}`); seen.push(t.due); }
+  for (let i = 0; i < 4; i++) { t = M.repeatNext(t, `b${i}`, '2026-10-01'); seen.push(t.due); }
   // nov: 26 (4.º y último), dic: 31 (5.º), ene 2027: 28, feb 2027: 25
   assert.deepEqual(seen, ['2026-11-26', '2026-12-31', '2027-01-28', '2027-02-25']);
   assert.equal(t.repeatNth, 'last');

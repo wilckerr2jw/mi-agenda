@@ -22,6 +22,7 @@ import * as Mv from './mover.js';
 import * as Cp from './compartido.js';
 import * as Ah from './adminhub.js';
 import * as Des from './deslizar.js';
+import * as Demo from './demo.js';
 import { $, $$, esc, ic, norm, today, toast, photoToDataUrl, addDays, uid, fmtShort, shareText } from './util.js';
 
 // 📄 Las hojas (formularios, fichas, ajustes) pesan mucho y no hacen falta para pintar la primera
@@ -396,6 +397,10 @@ document.addEventListener('click', e => {
     case 'new-task-for': return S.newTaskFor(id);
     case 'pseg': ui.personas.seg = v; return render();
     case 'pfilter': ui.personas.g = v; return render();
+    // Modo demostración (js/demo.js): entrar y salir recargan, para no mezclar nada
+    case 'demo-on': return Demo.encender();
+    case 'demo-off': return Demo.apagar();
+    case 'demo-reset': return Demo.reiniciar();
     case 'clear-q': { if (ui[ui.route]) ui[ui.route].q = ''; const c = $('#q'); if (c) c.value = ''; return render(); }
     case 'group': return S.groupDetail(id);
     case 'new-group': return S.groupSheet(null);
@@ -1162,6 +1167,9 @@ async function boot() {
   registerServiceWorker();
 
   if (!store.isCloud) {
+    // Modo demostración sin datos (recién encendido, o borrados): se siembra antes de arrancar,
+    // para que no se abra una app vacía sin explicación.
+    if (store.enDemo) { try { if (!localStorage.getItem(Demo.LLAVE_DATOS)) Demo.rellenar(); } catch { /* sin almacenamiento */ } }
     store.local.start();
     return showApp();
   }
