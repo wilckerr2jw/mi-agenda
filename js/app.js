@@ -585,6 +585,7 @@ document.addEventListener('click', e => {
     case 'ag-add': return S.agendaAdd();
     case 'ag-cancel': return S.agendaCancel();
     case 'ag-edit': return S.agendaEdit(el.dataset.i);
+    case 'ag-usar-ref': return S.agendaUsarRef(v);
     case 'ag-del': return S.agendaDelete(el.dataset.i);
     case 'ag-move': return S.agendaMove(el.dataset.i, el.dataset.d);
     case 'ag-pending': return S.agendaPending();
@@ -689,6 +690,7 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('input', e => {
+  if (e.target.id === 'ag-t') S.agendaSugerencias(e.target.value);
   if (e.target.form?.id === 'f') Bor.track(e.target.form);
   if (e.target.classList?.contains('fx-in')) e.target.classList.toggle('changed', e.target.value.trim() !== (e.target.defaultValue || '').trim());   // borrador por si la app se recarga antes de guardar
   if (e.target.id === 'q') { ui[ui.route].q = e.target.value; refreshList(); }

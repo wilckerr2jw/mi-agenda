@@ -32,6 +32,7 @@ export const FEATURES = {
     // off = no viene encendida en ninguna plantilla: el administrador la activa solo a quien quiera
     { id: 'general.matrimonio', n: '💑 Matrimonio', d: 'Planear actividades con su cónyuge (solo a quien se la actives)', a: [], off: true },
         { id: 'general.porresolver', n: '🗂 Por resolver', d: 'Lo que una importación no entendió queda apartado para arreglarlo a mano', a: [], off: true },
+    { id: 'general.manual', n: '📖 Manual de los ancianos', d: 'Subir el índice del manual y que sugiera la referencia de cada punto', a: [], off: true },
     { id: 'general.papeles', n: '📄 Papeles', d: 'Subir el PDF del S-147 y que salgan solas las tareas del mes', a: [], off: true },
   ],
   agenda: [

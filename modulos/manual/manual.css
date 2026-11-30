@@ -1,0 +1,23 @@
+/* 📖 Manual · estilos propios del módulo (se cargan solo si el módulo está puesto) */
+
+.mn-obra { display: grid; gap: 2px; }
+.mn-obra .link.sm { justify-self: start; margin-top: 4px; }
+.mn-estado:empty { display: none; }
+.mn-probar { margin-top: 18px; }
+.mn-res { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* La pastilla de una referencia sugerida. Se usa en el módulo y en el editor de la agenda. */
+.mn-chip {
+  display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%;
+  padding: 7px 12px; border: 0; border-radius: var(--pill, 999px);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+  transition: background .15s var(--suave, ease), transform .12s var(--muelle, ease);
+}
+.mn-chip b { color: var(--primary); white-space: nowrap; }
+.mn-chip:active { transform: scale(.96); }
+button.mn-chip:hover { background: color-mix(in srgb, var(--primary) 20%, var(--surface)); }
+
+/* Debajo del campo «Referencia», en el editor de puntos de la agenda */
+.ag-sug { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 0 2px; }
+.ag-sug[hidden] { display: none; }

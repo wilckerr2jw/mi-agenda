@@ -25,6 +25,7 @@ import * as Lp from './limpieza.js';
 import * as Pg from './programa.js';
 import { updateBanner } from './pwa.js';
 import * as Demo from './demo.js';
+import { sugerirRef, haySugeridor } from './sugerencias.js';
 import { shareBlock, itemSheet as sharedItemSheet } from './compartido.js';
 import { newsHtml } from './adminhub.js';
 
@@ -2352,6 +2353,7 @@ function agendaEditorHtml() {
       <div class="f"><span class="lbl">Lo presenta(n)</span>${pickerHtml('ag-by', [])}</div>
       <div class="seg four" role="radiogroup" aria-label="Qué se espera">${A.KIND_ORDER.map(k => `<label><input type="radio" name="agKind" value="${esc(k)}" ${k === 'decidir' ? 'checked' : ''}><span>${esc(A.AGENDA_KINDS[k].n)}</span></label>`).join('')}</div>
       <input id="ag-ref" maxlength="160" placeholder="Referencia (ej. Sfg cap. 1, párrs. 4-6)" aria-label="Referencia">
+      <div class="ag-sug" id="ag-sug" aria-live="polite" hidden></div>
       <textarea id="ag-subs" rows="2" placeholder="Subpuntos, uno por línea (ej. Auxiliar de La Atalaya)" aria-label="Subpuntos"></textarea>
       <label class="check"><input type="checkbox" id="ag-conf"> Confidencial <span class="hint">(al enviar solo salen el título, quién lo presenta y la referencia; los subpuntos no)</span></label>
       <label class="check"><input type="checkbox" id="ag-priv"> No incluir en la agenda que se envía <span class="hint">(queda solo en la app)</span></label>
@@ -3634,4 +3636,27 @@ export function submit(form) {
     case 'lp-mant': return Lp.saveMant(form, close);
     case 'programa': return Pg.save(form, close);
   }
+}
+
+
+// Referencias del manual que encajan con el punto que se está escribiendo (módulo Manual).
+// Sin el módulo, `haySugeridor()` es falso y aquí no pasa nada.
+export function agendaSugerencias(texto) {
+  const caja = document.getElementById('ag-sug');
+  if (!caja) return;
+  const r = haySugeridor() ? sugerirRef(texto) : [];
+  caja.hidden = !r.length;
+  caja.innerHTML = r.length
+    ? `<span class="hint">Del manual:</span>${r.map(x => `<button type="button" class="mn-chip" data-a="ag-usar-ref" data-v="${esc(x.ref)}" title="${esc(x.tema)}"><b>${esc(x.ref)}</b> ${esc(x.tema)}</button>`).join('')}`
+    : '';
+}
+
+/** Pone la referencia sugerida en el campo, sin pisar lo que hayas escrito a mano */
+export function agendaUsarRef(ref) {
+  const inp = document.getElementById('ag-ref');
+  if (!inp) return;
+  inp.value = ref;
+  inp.dispatchEvent(new Event('input', { bubbles: true }));
+  const caja = document.getElementById('ag-sug');
+  if (caja) { caja.hidden = true; caja.innerHTML = ''; }
 }

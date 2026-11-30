@@ -1,9 +1,9 @@
 {
-  "version": "10.14.0",
+  "version": "10.15.0",
   "avisar": true,
   "notes": [
-    "🧪 Modo demostración: prueba la app con una congregación inventada sin tocar tus datos",
-    "🔁 Al marcar tarde una tarea que se repite ya no se pierde el «mismo día del mes»",
-    "👆 El asa ⠲ de arrastrar ya no dispara también el deslizamiento de la tarea"
+    "📖 Sube el manual de los ancianos y la app te sugiere la referencia de cada punto de la agenda",
+    "🔍 Busca por palabras: «programa de limpieza» encuentra «Limpieza, sfg 13:8, 9»",
+    "🔒 Del manual solo se guarda el índice, y solo en tu teléfono: el PDF no se guarda ni sube a la nube"
   ]
 }
