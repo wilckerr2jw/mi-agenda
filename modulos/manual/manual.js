@@ -43,16 +43,16 @@ const LLAVE = 'miagenda.manual.v1';
 const OBRAS = {
   sfg: {
     n: 'Pastoreen el rebaño de Dios',
-    es: t => /pastoreen\s+el\s+reba/i.test(t) && !/ap[ée]ndice\s+a\s+.?pastoreen/i.test(t),
+    es: t => /pastoreen\s+el\s+reba/i.test(t) && !/ap\w+ndice\s+a\s+.?pastoreen/i.test(t),
   },
   sfga: {
     n: 'Apéndice de tu sucursal',
-    es: t => /ap[ée]ndice\s+a\s+.?pastoreen/i.test(t),
+    es: t => /ap\w+ndice\s+a\s+.?pastoreen/i.test(t),
     plano: true,
   },
   od: {
     n: 'Organizados para hacer la voluntad de Jehová',
-    es: t => /organizados\s+para\s+hacer\s+la\s+voluntad/i.test(t) || /od-S/.test(t),
+    es: t => /organizados\s+para\s+hac\w*\s+la\s+voluntad/i.test(t) || /\bod-S\d*\b/i.test(t),
   },
 };
 

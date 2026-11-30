@@ -17,8 +17,30 @@ const MAX_PAGINAS = 500;
 
 export class ErrorLectura extends Error {}
 
-// Junta en renglones los trocitos de texto que devuelve pdf.js: los que están a la misma
-// altura son la misma línea, y un hueco ancho entre dos es un espacio.
+// Algunos PDF (este manual, por ejemplo) no traen las letras acentuadas: dibujan la vocal y
+// ENCIMA, como un glifo aparte, el acento —volviendo atrás en la coordenada x— y de paso
+// cuelan un espacio en medio. Así salía «nú meros» y «có mo», y entonces ni el índice se
+// encuentra ni las búsquedas por palabras aciertan.
+const SUELTOS = { '´': '́', '˜': '̃', '¨': '̈', 'ˇ': '̌', '˘': '̆' };
+const esAcento = t => t.length === 1 && t in SUELTOS;
+
+/** Pega cada acento suelto a su vocal y repone la i sin punto. */
+export function recomponer(t) {
+  return String(t)
+    .replace(/ı/g, 'i')                        // «ı» sin punto (va siempre bajo un acento)
+    .replace(/˙/g, '')                         // el punto de la i, que viene aparte
+    .replace(/([A-Za-zÑñ])\s?([´˜¨ˇ˘])/g, (m, l, a) => l + SUELTOS[a])
+    .normalize('NFC');
+}
+
+// El hueco a partir del cual dos letras son dos palabras. Medido en estos PDF: dentro de una
+// palabra el hueco es 0 o negativo (las letras se tocan) y entre palabras, 2 o más.
+const HUECO = 1.2;
+
+// Junta en renglones los trocitos que devuelve pdf.js: los que están a la misma altura son la
+// misma línea. Los espacios se deducen del hueco y NO de los espacios que manda el PDF, que
+// en algunos están puestos donde va el acento. El acento no cuenta como avance: se dibuja
+// encima de la vocal, así que si contara partiría la palabra en dos.
 export function renglones(items) {
   const filas = [];
   items.filter(i => i.t.trim()).sort((a, b) => a.y - b.y || a.x - b.x).forEach(i => {
@@ -29,12 +51,15 @@ export function renglones(items) {
   return filas.sort((a, b) => a.y - b.y).map(f => {
     const its = f.items.sort((a, b) => a.x - b.x);
     let txt = '', fin = null;
-    its.forEach(i => {
-      if (fin !== null && i.x - fin > Math.max(1.2, i.h * 0.22) && !/\s$/.test(txt) && !/^\s/.test(i.t)) txt += ' ';
+    for (const i of its) {
+      const acento = esAcento(i.t);
+      if (fin !== null && !acento && i.x - fin > HUECO && !/\s$/.test(txt) && !/^\s/.test(i.t)) txt += ' ';
       txt += i.t;
-      fin = i.x + i.w;
-    });
-    return txt.replace(/\s+/g, ' ').trim();
+      if (!acento) fin = i.x + i.w;
+    }
+    const linea = recomponer(txt).replace(/\s+/g, ' ').trim();
+    // Un acento que quedó a otra altura que su vocal forma él solo un renglón: es basura
+    return /^[´˜¨ˇ˘˙\s]+$/.test(linea) ? '' : linea;
   }).filter(Boolean);
 }
 

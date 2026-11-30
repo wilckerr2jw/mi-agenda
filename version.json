@@ -1,9 +1,9 @@
 {
-  "version": "10.17.0",
+  "version": "10.18.0",
   "avisar": true,
   "notes": [
-    "➕ Ahora puedes poner varias referencias en un punto: «Sfg cap. 5, Od cap. 5, 6»",
-    "📚 El Manual admite también «Organizados para hacer la voluntad de Jehová»",
-    "🎯 Con varios manuales cargados se sugiere lo mejor de cada uno"
+    "📚 Ya se puede subir «Organizados para hacer la voluntad de Jehová» junto al manual de ancianos",
+    "🔎 Con los dos cargados, cada punto sugiere la referencia de cada libro",
+    "✨ Arreglada la lectura de los PDF que traen los acentos sueltos"
   ]
 }

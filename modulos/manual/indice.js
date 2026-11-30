@@ -25,17 +25,22 @@
 const CAP = String.raw`(?:\d{1,2}|[A-C])`;
 const PAR = String.raw`\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?`;
 // La cola de una línea del índice: uno o más grupos separados por «;»
-const COLA = new RegExp(String.raw`^(.*?)\s(${CAP}(?::\s*${PAR}(?:\s*,\s*${PAR})*)?(?:\s*;\s*${CAP}(?::\s*${PAR}(?:\s*,\s*${PAR})*)?)*)$`);
+const COLA = new RegExp(String.raw`^(.*?)\s*:?\s(${CAP}(?::\s*${PAR}(?:\s*,\s*${PAR})*)?(?:\s*;\s*${CAP}(?::\s*${PAR}(?:\s*,\s*${PAR})*)?)*)$`);
 const SOLO_REF = new RegExp(String.raw`^${CAP}(?::|\s|$)`);
-const REMISION = /^\(\s*ve[ar]\s+[“"»«]?/i;
+const REMISION = /^\(\s*ve[ar](\s+tambi[ée]n)?\s+[“"»«]?/i;
+// Cómo se llama el índice en cada libro: «Índice alfabético» o «Índice por temas».
+// En uno de ellos la palabra «Índice» va en un renglón aparte y solo queda «POR TEMAS».
+const ES_CABECERA = /^(?:[i\u00ed]ndice\s+(?:alfab\w*|por\s+temas)|por\s+temas)\b/i;
 
 const limpiar = s => String(s || '').replace(/\s+/g, ' ').trim();
+// «…: 8:18; págs. 208-212» → las páginas no son capítulos ni párrafos; se quitan y ya
+const sinPaginas = l => limpiar(String(l).replace(/[;,]?\s*p[áa]gs?\.\s*[\d,\s-]+/gi, ''));
 
 /** ¿Esta línea es puro adorno del PDF (encabezado de página, letra divisoria, número suelto)? */
 export function esAdorno(l) {
   const t = limpiar(l);
   if (!t) return true;
-  if (/^índice\s+alfab/i.test(t)) return true;
+  if (ES_CABECERA.test(t)) return true;
   if (/^[A-ZÑÁÉÍÓÚ]$/.test(t)) return true;         // las letras A, B, C… que separan el índice
   if (/^\d{1,3}$/.test(t)) return true;             // número de página suelto
   return false;
@@ -81,7 +86,8 @@ const parrafos = p => (p.length === 1 && !/[-–,]/.test(p[0]) ? `párr. ${p[0]}
 export function textoRef(refs, obra = 'sfg') {
   const nombre = obra.charAt(0).toUpperCase() + obra.slice(1);
   // Varios capítulos seguidos sin párrafos se juntan: «cap. 5, 6» en vez de «cap. 5; cap. 6»
-  const soloCaps = refs.length > 1 && refs.every(r => r.c && !r.p.length);
+  // Solo se juntan capitulos de numero: un apendice (A, B, C) tiene que decir que lo es
+  const soloCaps = refs.length > 1 && refs.every(r => /^\d+$/.test(r.c) && !r.p.length);
   if (soloCaps) return `${nombre} cap. ${refs.map(r => r.c).join(', ')}`;
   const partes = refs.map(r => {
     if (!r.c) return r.p.length ? parrafos(r.p) : '';                 // obra sin capítulos (el apéndice)
@@ -100,8 +106,10 @@ export function textoRef(refs, obra = 'sfg') {
 export function leerIndice(lineas, obra = 'sfg') {
   const entradas = [];
   let padre = '';
-  for (const l of unir(lineas)) {
-    if (REMISION.test(l)) continue;                                 // «(vea “Restricciones”)»
+  for (const cruda of unir(lineas)) {
+    if (REMISION.test(cruda)) continue;                             // «(vea “Restricciones”)»
+    const l = sinPaginas(cruda);
+    if (!l) continue;
     const m = COLA.exec(l);
     const t = limpiar(m ? m[1] : l);
     if (!t || t.length < 3) continue;
@@ -129,11 +137,28 @@ export const textoDe = e => limpiar(`${e.padre ? `${e.padre} ` : ''}${e.t}`);
 // líneas de los mini-índices de cada capítulo, que también acaban en números.
 // Se acepta «CÁPITULO» además de «CAPÍTULO»: el capítulo 7 del libro viene con esa errata.
 const CAPITULO = /^C[AÁ]P[IÍ]TULO\s+(\d{1,2})\.\s+(.+)$/;
+// El otro libro pone «CAPÍTULO 1» a secas y el título en los renglones de debajo, en
+// minúsculas. Se cogen hasta tres, parando en el encabezado de página (empieza por número).
+const CAPITULO_SOLO = /^C[AÁ]P[IÍ]TULO\s+(\d{1,2})$/;
 const todoMayusculas = l => /[A-ZÑÁÉÍÓÚ]/.test(l) && l === l.toLocaleUpperCase('es');
 export function leerCapitulos(lineas, obra = 'sfg') {
   const limpias = lineas.map(limpiar);
   const vistos = new Map();
   for (let i = 0; i < limpias.length; i++) {
+    const solo = CAPITULO_SOLO.exec(limpias[i]);
+    if (solo) {
+      // El titulo va en los renglones de debajo, en letra grande: son cortos y sin comas.
+      // El cuerpo del capitulo empieza justo despues, con lineas largas; ahi se para.
+      const partes = [];
+      for (let j = i + 1; j < limpias.length && partes.length < 3; j++) {
+        const l = limpias[j];
+        if (!l || /^\d/.test(l) || todoMayusculas(l) || l.length > 45 || /[,;:]/.test(l)) break;
+        partes.push(l);
+      }
+      const t = limpiar(partes.join(' '));
+      if (t.length > 4 && !vistos.has(solo[1])) vistos.set(solo[1], { t, padre: '', refs: [{ c: solo[1], p: [] }], obra, cap: true });
+      continue;
+    }
     const m = CAPITULO.exec(limpias[i]);
     if (!m) continue;
     // Los títulos largos se parten en dos líneas, y la de abajo también va en mayúsculas
@@ -156,12 +181,12 @@ export function leerCapitulos(lineas, obra = 'sfg') {
  */
 export function trozoIndice(lineas) {
   const limpias = lineas.map(limpiar);
-  const esCabecera = l => /^índice\s+alfab/i.test(l);
+  const esCabecera = l => ES_CABECERA.test(l);
   // El índice alfabético es lo último del libro: después de él ya no empieza ningún capítulo.
   // Así que se busca el último «CAPÍTULO N.» y se empieza en la primera cabecera posterior.
   // Eso deja fuera la mención suelta del sumario del principio, que es la que estorbaba.
   let ultimoCap = -1;
-  limpias.forEach((l, i) => { if (CAPITULO.test(l)) ultimoCap = i; });
+  limpias.forEach((l, i) => { if (CAPITULO.test(l) || CAPITULO_SOLO.test(l)) ultimoCap = i; });
   for (let i = ultimoCap + 1; i < limpias.length; i++) if (esCabecera(limpias[i])) return lineas.slice(i);
   // Sin capítulos (por ejemplo, si solo se subieron las páginas del índice): desde la primera
   const i = limpias.findIndex(esCabecera);
