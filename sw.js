@@ -11,7 +11,7 @@
 // Al añadir archivos nuevos a la app, agrégalos a SHELL y sube el número de VERSION
 // (node herramientas/version.mjs revisa que todo js/*.js esté en SHELL y que cada archivo exista).
 
-const VERSION = 'agenda-v10.15.0';
+const VERSION = 'agenda-v10.16.0';
 const CDN = 'agenda-cdn';
 const VENDOR = 'vendor-v1';
 const SHARED = 'agenda-compartido';
@@ -35,18 +35,51 @@ const SHELL = [
 const KEEP = [VERSION, CDN, VENDOR, SHARED, RUNTIME];
 const SHELL_URLS = new Set(SHELL.map(f => new URL(f, self.registration.scope).href));
 
+const FIRMAS = 'sw-firmas.json';          // firma de cada archivo (la escribe herramientas/version.mjs)
+const FIRMAS_GUARDADAS = 'firmas-de-esta-version';
+
 self.addEventListener('install', e => {
-  // cache: 'reload' = directo del servidor (no de la caché HTTP), para que la versión quede completa y pareja.
   // Sin skipWaiting: la versión nueva espera a que la persona toque «Actualizar».
   e.waitUntil((async () => {
     // Paso único desde las versiones de antes (se cambiaban solas): esas páginas no saben mostrar «Actualizar»,
     // así que esta vez la versión nueva entra sola, como antes. La caché RUNTIME marca el sistema nuevo.
     const fromOld = !!self.registration.active && !(await caches.has(RUNTIME));
-    await caches.open(VERSION).then(c => c.addAll(SHELL.map(f => new Request(f, { cache: 'reload' }))));
+    await instalarShell();
     await caches.open(RUNTIME);
     if (fromOld) self.skipWaiting();
   })());
 });
+
+// Baja SOLO lo que cambió. Cada versión guardaba su copia entera de los 86 archivos (1,6 MB)
+// aunque hubiera cambiado uno: en un teléfono con datos, varios segundos de espera en cada
+// actualización. Ahora se comparan las firmas con las de la versión anterior y lo que sigue
+// igual se copia de caché a caché, sin tocar la red.
+// Si algo falla —no hay firmas, no hay versión anterior, la copia no sale— se baja todo,
+// que es exactamente lo que se hacía antes. El camino seguro nunca se pierde.
+async function instalarShell() {
+  const cache = await caches.open(VERSION);
+  let nuevas = null, viejas = null, vieja = null;
+  try {
+    nuevas = await (await fetch(FIRMAS, { cache: 'reload' })).json();
+    for (const nombre of (await caches.keys()).filter(k => k.startsWith('agenda-v') && k !== VERSION)) {
+      const c = await caches.open(nombre);
+      const f = await c.match(FIRMAS_GUARDADAS);
+      if (f) { vieja = c; viejas = await f.json(); break; }
+    }
+  } catch { /* se baja todo */ }
+
+  const bajar = [];
+  let copiados = 0;
+  for (const f of SHELL) {
+    const igual = f !== './' && nuevas && viejas && nuevas[f] && nuevas[f] === viejas[f];
+    const guardada = igual && vieja ? await vieja.match(f, { ignoreSearch: true }) : null;
+    if (guardada) { await cache.put(f, guardada.clone()); copiados++; }
+    else bajar.push(f);
+  }
+  await cache.addAll(bajar.map(f => new Request(f, { cache: 'reload' })));
+  if (nuevas) await cache.put(FIRMAS_GUARDADAS, new Response(JSON.stringify(nuevas), { headers: { 'Content-Type': 'application/json' } }));
+  console.log(`[sw] ${VERSION}: ${copiados} archivos reaprovechados, ${bajar.length} bajados`);
+}
 
 self.addEventListener('activate', e => {
   e.waitUntil(
@@ -73,7 +106,7 @@ self.addEventListener('fetch', e => {
   if (url.origin === location.origin) {
     if (url.pathname.includes('/vendor/')) e.respondWith(cacheFirst(req, VENDOR));
     else if (req.mode === 'navigate' || SHELL_URLS.has(url.origin + url.pathname)) e.respondWith(fromShell(req));
-    else if (!url.pathname.endsWith('/version.json') && !url.pathname.endsWith('/sw.js')) e.respondWith(staleWhileRevalidate(req, e));
+    else if (!url.pathname.endsWith('/version.json') && !url.pathname.endsWith('/sw.js') && !url.pathname.endsWith(`/${FIRMAS}`)) e.respondWith(staleWhileRevalidate(req, e));
   }
   else if (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) e.respondWith(cacheFirst(req, CDN));
 });

@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { firmasDe } from './firmas.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FMT = /^\d+\.\d+\.\d+$/;
@@ -36,10 +37,13 @@ const arg = (process.argv[2] || '').trim().toLowerCase();
 
 // Archivos que el service worker guarda para usar sin internet (SHELL en sw.js):
 // cada uno debe existir y todo js/*.js debe estar en la lista (si falta uno, la app sin internet se rompe).
-function shellProblems() {
+function listaShell() {
   const m = read('sw.js').match(/const SHELL = \[([\s\S]*?)\];/);
-  if (!m) return ['No encontré la lista SHELL en sw.js'];
-  const shell = [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]);
+  return m ? [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]) : null;
+}
+function shellProblems() {
+  const shell = listaShell();
+  if (!shell) return ['No encontré la lista SHELL en sw.js'];
   const out = [];
   shell.filter(f => f !== './' && !existsSync(join(root, f))).forEach(f => out.push(`SHELL tiene «${f}», pero el archivo no existe`));
   readdirSync(join(root, 'js')).filter(f => f.endsWith('.js') && !shell.includes(`js/${f}`)).forEach(f => out.push(`js/${f} no está en SHELL (sw.js)`));
@@ -69,7 +73,19 @@ if (!arg) {
   }
   console.log(ok ? `\nVersión ${current} en todos lados (web y app de Android; versionCode ${codigoAndroid(current)}).` : `\n⚠️ No coincide. Arréglalo con: node herramientas/version.mjs ${FMT.test(current) ? current : '9.8.1'}`);
   console.log(shellBad.length ? `\n✗ Archivos sin internet (SHELL):\n${shellBad.map(x => `  · ${x}`).join('\n')}` : '✓ SHELL de sw.js: todos los archivos existen y están todos los js/*.js y los modulos/**');
+  if (!shellBad.length) escribirFirmas();   // se refrescan también al revisar, por si se tocó algo después de subir la versión
   process.exit(ok && !shellBad.length ? 0 : 1);
+}
+
+// sw-firmas.json: la firma de cada archivo del SHELL. El service worker la usa para copiar
+// de la versión anterior lo que no cambió, en vez de bajárselo todo otra vez (ver firmas.mjs).
+function escribirFirmas() {
+  const shell = listaShell();
+  if (!shell) return;
+  const firmas = firmasDe(root, shell);
+  writeFileSync(join(root, 'sw-firmas.json'), `${JSON.stringify(firmas)}
+`);
+  console.log(`✓ sw-firmas.json: ${Object.keys(firmas).length} archivos firmados`);
 }
 
 const parts = (FMT.test(current) ? current : `${current}.0`.split('.').slice(0, 3).join('.')).split('.').map(Number);
@@ -87,6 +103,7 @@ for (const p of found) {
   files.set(p.f, txt.replace(p.re, (_, a, _v, b) => `${a}${next}${b}`));
 }
 for (const [f, txt] of files) writeFileSync(join(root, f), txt);
+escribirFirmas();
 console.log(`Listo: ${current} → ${next} en ${[...files.keys()].join(', ')}.`);
 console.log(`La app de Android se publicará como ${next} (versionCode ${codigoAndroid(next)}).`);
 console.log('No olvides escribir las notas nuevas en version.json.');
