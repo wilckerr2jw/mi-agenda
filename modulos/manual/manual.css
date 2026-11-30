@@ -21,3 +21,13 @@ button.mn-chip:hover { background: color-mix(in srgb, var(--primary) 20%, var(--
 /* Debajo del campo «Referencia», en el editor de puntos de la agenda */
 .ag-sug { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 0 2px; }
 .ag-sug[hidden] { display: none; }
+
+/* Una referencia que ya está puesta en el campo: se toca otra vez para quitarla.
+   El ✓ va por CSS y no en el texto para que al marcarla no cambie el ancho de la pastilla
+   (se van sumando varias de corrido y no deben moverse bajo el dedo). */
+.mn-chip.puesta { background: color-mix(in srgb, var(--primary) 26%, var(--surface)); }
+.mn-chip.puesta b { color: var(--ink); }
+.mn-chip.puesta::before { content: '✓'; color: var(--primary); font-weight: 700; }
+.mn-chip::before { content: ''; width: 0; overflow: hidden; display: inline-block; }
+.mn-chip.puesta::before { width: auto; margin-right: 2px; }
+.ag-sug .hint small { opacity: .75; font-weight: 400; }

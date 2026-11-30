@@ -691,6 +691,8 @@ document.addEventListener('click', e => {
 
 document.addEventListener('input', e => {
   if (e.target.id === 'ag-t') S.agendaSugerencias(e.target.value);
+  // Al tocar la referencia (a mano o desde una sugerencia) solo se repasan las marcas
+  if (e.target.id === 'ag-ref') S.marcarPuestas();
   if (e.target.form?.id === 'f') Bor.track(e.target.form);
   if (e.target.classList?.contains('fx-in')) e.target.classList.toggle('changed', e.target.value.trim() !== (e.target.defaultValue || '').trim());   // borrador por si la app se recarga antes de guardar
   if (e.target.id === 'q') { ui[ui.route].q = e.target.value; refreshList(); }

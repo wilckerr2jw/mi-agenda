@@ -21,7 +21,7 @@ test('entrada sencilla: tema y referencia', () => {
 test('rangos, listas y varios capítulos', () => {
   const [e] = I.leerIndice(['Cetrería 7:6-9, 38, 48; 8:7, 8']);
   assert.deepEqual(e.refs, [{ c: '7', p: ['6-9', '38', '48'] }, { c: '8', p: ['7', '8'] }]);
-  assert.equal(I.textoRef(e.refs), 'sfg 7:6-9, 38, 48; 8:7, 8');
+  assert.equal(I.textoRef(e.refs), 'Sfg cap. 7, párrs. 6-9, 38, 48; cap. 8, párrs. 7, 8');
 });
 
 test('párrafo con subpunto, y capítulo sin párrafo', () => {
@@ -132,14 +132,14 @@ const IDX = I.leerManual([
 const refs = t => G.sugerir(t, IDX).map(x => I.textoRef(x.e.refs));
 
 test('da con el tema aunque escribas alrededor', () => {
-  assert.equal(refs('Programa de limpieza de las cuadras')[0], 'sfg 13:8, 9');
-  assert.equal(refs('Hay que revisar los molinos de viento otra vez')[0], 'sfg 7:12');
+  assert.equal(refs('Programa de limpieza de las cuadras')[0], 'Sfg cap. 13, párrs. 8, 9');
+  assert.equal(refs('Hay que revisar los molinos de viento otra vez')[0], 'Sfg cap. 7, párr. 12');
 });
 
 test('el singular encuentra el plural, y al revés', () => {
-  assert.ok(refs('boda').includes('sfg 4:29, 30'), 'boda → bodas');
-  assert.ok(refs('alforja').includes('sfg 3:1'), 'alforja → alforjas');
-  assert.ok(refs('alforjas').includes('sfg 3:1'), 'alforjas → Alforjas');
+  assert.ok(refs('boda').includes('Sfg cap. 4, párrs. 29, 30'), 'boda → bodas');
+  assert.ok(refs('alforja').includes('Sfg cap. 3, párr. 1'), 'alforja → alforjas');
+  assert.ok(refs('alforjas').includes('Sfg cap. 3, párr. 1'), 'alforjas → Alforjas');
 });
 
 test('si el punto cubre el tema que engloba, salen sus subentradas', () => {
@@ -147,7 +147,7 @@ test('si el punto cubre el tema que engloba, salen sus subentradas', () => {
 });
 
 test('los capítulos también se sugieren', () => {
-  assert.ok(refs('Cómo desfacer un entuerto').includes('sfg 8'));
+  assert.ok(refs('Cómo desfacer un entuerto').includes('Sfg cap. 8'));
 });
 
 test('cuando no hay nada que ver, no inventa', () => {
@@ -187,16 +187,79 @@ test('el apéndice no tiene capítulos: sus referencias son párrafos sueltos', 
     'y los pertrechos de la hueste 6-8',
     'INTRODUCCIÓN',
     'Esto ya es el cuerpo y no debería leerse 99',
-  ], 'sfga');
+  ], 'sfga', { plano: true });
   assert.deepEqual(e.map(x => x.t), ['Introducción', 'Cetrería y halcones', 'Torneos',
     'Uso de yelmos de terceros para gestionar las actividades y los pertrechos de la hueste']);
   assert.deepEqual(e[1].refs, [{ c: '', p: ['2-8'] }]);
   assert.deepEqual(e[2].refs, [{ c: '', p: ['10', '11'] }]);
-  assert.equal(I.textoRef(e[2].refs, 'sfga'), 'sfga 10, 11');
+  assert.equal(I.textoRef(e[2].refs, 'sfga'), 'Sfga párrs. 10, 11');
 });
 
 test('el apéndice no se lee con las reglas del libro grande', () => {
   // Si se leyera como «capítulo:párrafo», «Torneos 10, 11» daría el capítulo 10, que no existe
-  const e = I.leerManual(['Índice', 'Torneos 10, 11', 'INTRODUCCIÓN'], 'sfga');
+  const e = I.leerManual(['Índice', 'Torneos 10, 11', 'INTRODUCCIÓN'], 'sfga', { plano: true });
   assert.equal(e[0].refs[0].c, '');
+});
+
+// ───────────── Varias obras, y varias referencias ─────────────
+
+test('la referencia se escribe como las escribe la app a mano', () => {
+  assert.equal(I.textoRef([{ c: '13', p: ['8', '9'] }], 'sfg'), 'Sfg cap. 13, párrs. 8, 9');
+  assert.equal(I.textoRef([{ c: '5', p: [] }], 'sfg'), 'Sfg cap. 5');
+  assert.equal(I.textoRef([{ c: '4', p: ['29'] }], 'od'), 'Od cap. 4, párr. 29');
+  assert.equal(I.textoRef([{ c: 'A', p: ['11'] }], 'sfg'), 'Sfg ap. A, párr. 11');
+  assert.equal(I.textoRef([{ c: '', p: ['10', '11'] }], 'sfga'), 'Sfga párrs. 10, 11');
+});
+
+test('varios capítulos sin párrafos se juntan: «Od cap. 5, 6»', () => {
+  assert.equal(I.textoRef([{ c: '5', p: [] }, { c: '6', p: [] }], 'od'), 'Od cap. 5, 6');
+  // pero si llevan párrafos, cada capítulo va por su lado
+  assert.equal(I.textoRef([{ c: '5', p: ['2'] }, { c: '6', p: [] }], 'od'), 'Od cap. 5, párr. 2; cap. 6');
+});
+
+test('con dos manuales cargados se reserva un sitio para el otro', () => {
+  // El sfg tiene cinco entradas que encajan y el od una: sin reparto, las cuatro
+  // sugerencias saldrían todas del sfg y el genérico nunca se vería.
+  const sfg = I.leerManual(['Índice alfabético',
+    'Limpieza del castillo 13:8', 'Limpieza del castillo y el foso 13:9',
+    'Limpieza del castillo por dentro 13:10', 'Limpieza del castillo por fuera 13:11',
+    'Limpieza del castillo en invierno 13:12'], 'sfg');
+  const od = I.leerManual(['Índice alfabético', 'Limpieza del castillo 4:12'], 'od');
+  const obras = G.sugerir('Limpieza del castillo', [...sfg, ...od]).map(x => x.e.obra);
+  assert.ok(obras.includes('od'), `solo salió ${[...new Set(obras)]}`);
+  assert.ok(obras.includes('sfg'));
+});
+
+test('una obra sola sigue pudiendo llenar los cuatro sitios', () => {
+  const sfg = I.leerManual(['Índice alfabético',
+    'Limpieza 13:8', 'Limpieza del castillo 13:9', 'Limpieza de las cuadras 13:10', 'Limpieza del patio 13:11', 'Limpieza del foso 13:12'], 'sfg');
+  assert.equal(G.sugerir('limpieza', sfg).length, 4);
+});
+
+// ───────────── Cómo se ven las referencias en la agenda (js/agenda.js → formatRef) ─────────────
+
+const A = await import('../js/agenda.js');
+
+test('varias referencias seguidas no se mezclan', () => {
+  // Antes el número del párrafo se tragaba la coma y la obra siguiente: «párrs. 12,Sfg»
+  assert.equal(A.formatRef('Od cap. 5, párr. 12; Sfg cap. 13, párrs. 8, 9'),
+    'Od cap. 5, párr. 12, Sfg cap. 13, párrs. 8, 9');
+  assert.equal(A.formatRef('Sfg cap. 5; Od cap. 5, 6'), 'Sfg cap. 5, Od cap. 5, 6');
+});
+
+test('sigue entendiendo como se escribían a mano', () => {
+  assert.equal(A.formatRef('Sfg CAP 1 parr 4;12;14;16; 20-21'), 'Sfg cap. 1, párrs. 4, 12, 14, 16, 20-21');
+  assert.equal(A.formatRef('CAP 2: 11-15'), 'cap. 2, párrs. 11-15');
+  assert.equal(A.formatRef('capítulo 3 párrafo 7'), 'cap. 3, párr. 7');
+});
+
+test('uno solo se dice en singular y varios en plural', () => {
+  assert.match(A.formatRef('cap. 1 parr 4'), /párr\. 4$/);
+  assert.match(A.formatRef('cap. 1 parr 4, 5'), /párrs\. 4, 5$/);
+  assert.match(A.formatRef('cap. 1 parr 4-6'), /párrs\. 4-6$/);
+});
+
+test('sin referencia no inventa nada', () => {
+  assert.equal(A.formatRef(''), '');
+  assert.equal(A.formatRef(null), '');
 });

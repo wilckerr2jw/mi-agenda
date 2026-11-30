@@ -87,9 +87,17 @@ export function sugerir(texto, indice, { max = 4, listón = 0.55 } = {}) {
   out.sort((a, b) => b.puntos - a.puntos || textoDe(a.e).length - textoDe(b.e).length);
   // No se enseñan dos veces las mismas páginas del libro
   const vistas = new Set();
-  return out.filter(x => {
-    const k = JSON.stringify(x.e.refs);
+  const unicas = out.filter(x => {
+    const k = `${x.e.obra}|${JSON.stringify(x.e.refs)}`;
     if (vistas.has(k)) return false;
     vistas.add(k); return true;
-  }).slice(0, max);
+  });
+  // Con varios manuales cargados se reserva un sitio para lo mejor de CADA uno: la gracia de
+  // tener el genérico además del específico es que se complementen, no que uno tape al otro.
+  const mejorDeCada = [], resto = [];
+  const yaHay = new Set();
+  for (const x of unicas) {
+    if (yaHay.has(x.e.obra)) resto.push(x); else { yaHay.add(x.e.obra); mejorDeCada.push(x); }
+  }
+  return [...mejorDeCada.slice(0, max), ...resto].slice(0, max).sort((a, b) => b.puntos - a.puntos);
 }

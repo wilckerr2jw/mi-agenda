@@ -3641,22 +3641,47 @@ export function submit(form) {
 
 // Referencias del manual que encajan con el punto que se está escribiendo (módulo Manual).
 // Sin el módulo, `haySugeridor()` es falso y aquí no pasa nada.
+//
+// Se pueden poner VARIAS, de obras distintas: «Sfg cap. 5; Od cap. 5, 6». Por dentro se
+// separan con «;» para saber dónde acaba una y empieza otra (dentro de cada una ya hay comas),
+// y al enseñarlas A.formatRef las deja todas con comas, como se escriben a mano.
+const SEP = '; ';
+const partesRef = v => String(v || '').split(';').map(x => x.trim()).filter(Boolean);
+const mismaRef = (a, b) => norm(a) === norm(b);
+
 export function agendaSugerencias(texto) {
   const caja = document.getElementById('ag-sug');
   if (!caja) return;
   const r = haySugeridor() ? sugerirRef(texto) : [];
   caja.hidden = !r.length;
   caja.innerHTML = r.length
-    ? `<span class="hint">Del manual:</span>${r.map(x => `<button type="button" class="mn-chip" data-a="ag-usar-ref" data-v="${esc(x.ref)}" title="${esc(x.tema)}"><b>${esc(x.ref)}</b> ${esc(x.tema)}</button>`).join('')}`
+    ? `<span class="hint">Del manual <small>· toca para sumarlas</small></span>${r.map(x => `<button type="button" class="mn-chip" data-a="ag-usar-ref" data-v="${esc(x.ref)}" aria-pressed="false" title="${esc(x.tema)}"><b>${esc(x.ref)}</b> ${esc(x.tema)}</button>`).join('')}`
     : '';
+  marcarPuestas();
 }
 
-/** Pone la referencia sugerida en el campo, sin pisar lo que hayas escrito a mano */
+/**
+ * Marca con ✓ las sugerencias que ya están en el campo. Se cambia solo eso, sin volver a
+ * dibujar la lista: si se redibujara entera, las pastillas saltarían de sitio bajo el dedo
+ * justo cuando se van sumando varias, que es lo que se quiere hacer de corrido.
+ */
+export function marcarPuestas() {
+  const caja = document.getElementById('ag-sug');
+  if (!caja) return;
+  const puestas = partesRef(document.getElementById('ag-ref')?.value);
+  caja.querySelectorAll('.mn-chip').forEach(b => {
+    const ya = puestas.some(p => mismaRef(p, b.dataset.v));
+    b.classList.toggle('puesta', ya);
+    b.setAttribute('aria-pressed', String(ya));
+  });
+}
+
+/** Suma la referencia a las que ya hay; si ya estaba, la quita. Nunca pisa lo escrito a mano. */
 export function agendaUsarRef(ref) {
   const inp = document.getElementById('ag-ref');
   if (!inp) return;
-  inp.value = ref;
-  inp.dispatchEvent(new Event('input', { bubbles: true }));
-  const caja = document.getElementById('ag-sug');
-  if (caja) { caja.hidden = true; caja.innerHTML = ''; }
+  const ya = partesRef(inp.value);
+  const i = ya.findIndex(p => mismaRef(p, ref));
+  inp.value = (i >= 0 ? ya.filter((_, j) => j !== i) : [...ya, ref]).join(SEP);
+  inp.dispatchEvent(new Event('input', { bubbles: true }));   // de ahí sale marcarPuestas()
 }

@@ -143,7 +143,10 @@ export function formatRef(ref) {
   r = r.replace(/(\d)\s*[-–]\s*(\d)/g, '$1-$2');
   r = r.replace(/(cap\. \d+)\s+(?=párr)/g, '$1, ');
   r = r.replace(/(cap\. \d+):\s*(\d)/g, '$1, párr. $2');                        // «CAP 2: 11-15» → «cap. 2, párr. 11-15»
-  r = r.replace(/párr\. ([\d, -]+)/g, (m, nums) => (/[,-]/.test(nums.trim()) ? `párrs. ${nums.trim()}` : `párr. ${nums.trim()}`));
+  // Los números del párrafo son dígitos, rangos y comas ENTRE dígitos. Antes la lista se
+  // tragaba también la coma final y lo que viniera detrás, así que al poner dos referencias
+  // («…párr. 12, Sfg cap. 13…») salía «párrs. 12,Sfg». Ahora se para en cuanto deja de haber números.
+  r = r.replace(/párr\. (\d+(?:-\d+)?(?:, ?\d+(?:-\d+)?)*)/g, (m, nums) => (/[,-]/.test(nums) ? `párrs. ${nums}` : `párr. ${nums}`));
   return r;
 }
 

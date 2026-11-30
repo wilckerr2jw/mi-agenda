@@ -34,10 +34,26 @@ const ICONO = 'book';
 const FEATURE = 'general.manual';
 const LLAVE = 'miagenda.manual.v1';
 
-// Las obras que sabe reconocer, por lo que dice su propia portada
+// Las obras que sabe reconocer, por lo que dice su propia portada.
+// Añadir un manual nuevo es una línea aquí:
+//   · n      cómo se llama, para enseñarlo
+//   · es     cómo se reconoce en las primeras páginas del PDF
+//   · plano  true si no tiene capítulos (párrafos numerados del tirón, como el apéndice)
+// El código de la clave («sfg», «od») es el que sale en la referencia: «Sfg cap. 13…».
 const OBRAS = {
-  sfg: { n: 'Pastoreen el rebaño de Dios', es: t => /pastoreen\s+el\s+reba/i.test(t) && !/^\s*ap[ée]ndice/im.test(t.slice(0, 400)) },
-  sfga: { n: 'Apéndice (tu sucursal)', es: t => /ap[ée]ndice\s+a\s+.?pastoreen/i.test(t) },
+  sfg: {
+    n: 'Pastoreen el rebaño de Dios',
+    es: t => /pastoreen\s+el\s+reba/i.test(t) && !/ap[ée]ndice\s+a\s+.?pastoreen/i.test(t),
+  },
+  sfga: {
+    n: 'Apéndice de tu sucursal',
+    es: t => /ap[ée]ndice\s+a\s+.?pastoreen/i.test(t),
+    plano: true,
+  },
+  od: {
+    n: 'Organizados para hacer la voluntad de Jehová',
+    es: t => /organizados\s+para\s+hacer\s+la\s+voluntad/i.test(t) || /od-S/.test(t),
+  },
 };
 
 // ───────────────────────── Lo guardado ─────────────────────────
@@ -82,7 +98,7 @@ async function procesar(file) {
       return toast('No reconocí este archivo como «Pastoreen el rebaño de Dios» ni como su apéndice.');
     }
     decir('Buscando el índice…');
-    const entradas = leerManual(lineas, clave);
+    const entradas = leerManual(lineas, clave, { plano: !!OBRAS[clave].plano });
     const conRef = entradas.filter(e => e.refs.length);
     if (conRef.length < 10) {
       decir('');

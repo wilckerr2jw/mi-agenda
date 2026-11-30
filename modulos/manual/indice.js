@@ -74,7 +74,22 @@ export function partirRefs(cola) {
 }
 
 /** Lo contrario: de vuelta al texto que se enseña («sfg 7:6-9, 38») */
-export const textoRef = (refs, obra = 'sfg') => `${obra} ${refs.map(r => (!r.c ? r.p.join(', ') : r.p.length ? `${r.c}:${r.p.join(', ')}` : r.c)).join('; ')}`.trim();
+// Se escribe como la propia app escribe las referencias a mano («Sfg cap. 13, párrs. 8, 9»),
+// porque js/agenda.js → formatRef ya sabe ordenar justo ese formato. Así lo que pone el módulo
+// y lo que escribe uno a mano salen iguales en la agenda y en el mensaje que se envía.
+const parrafos = p => (p.length === 1 && !/[-–,]/.test(p[0]) ? `párr. ${p[0]}` : `párrs. ${p.join(', ')}`);
+export function textoRef(refs, obra = 'sfg') {
+  const nombre = obra.charAt(0).toUpperCase() + obra.slice(1);
+  // Varios capítulos seguidos sin párrafos se juntan: «cap. 5, 6» en vez de «cap. 5; cap. 6»
+  const soloCaps = refs.length > 1 && refs.every(r => r.c && !r.p.length);
+  if (soloCaps) return `${nombre} cap. ${refs.map(r => r.c).join(', ')}`;
+  const partes = refs.map(r => {
+    if (!r.c) return r.p.length ? parrafos(r.p) : '';                 // obra sin capítulos (el apéndice)
+    const cap = /^[A-C]$/.test(r.c) ? `ap. ${r.c}` : `cap. ${r.c}`;   // A, B y C son los apéndices del libro
+    return r.p.length ? `${cap}, ${parrafos(r.p)}` : cap;
+  }).filter(Boolean);
+  return `${nombre} ${partes.join('; ')}`.trim();
+}
 
 /**
  * Lee las líneas del índice alfabético y devuelve las entradas.
@@ -181,7 +196,7 @@ export function leerIndicePlano(lineas, obra = 'sfga') {
 }
 
 /** Todo el manual en una lista: los títulos de los capítulos y el índice. */
-export function leerManual(lineas, obra = 'sfg') {
-  if (obra === 'sfga') return leerIndicePlano(lineas, obra);
+export function leerManual(lineas, obra = 'sfg', { plano = false } = {}) {
+  if (plano) return leerIndicePlano(lineas, obra);
   return [...leerCapitulos(lineas, obra), ...leerIndice(trozoIndice(lineas), obra)];
 }
