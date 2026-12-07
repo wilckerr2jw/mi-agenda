@@ -209,7 +209,7 @@ async function revisar(lineas, como) {
   const vacia = !hayRegistros && !plan.hayCambios && !plan.iguales.length && !resultado.dudas.length;
 
   S.open({
-    title: `${ICONO} ${esc(resultado.titulo)}`,
+    title: `${ICONO} ${resultado.titulo}`,   // open() ya escapa: aqui va texto, no HTML
     body: `<div class="pp">
       ${confianza < 0.6 ? '<p class="pp-aviso">No estoy del todo seguro de que sea esta hoja. Revisa la lista antes de guardar.</p>' : ''}
       ${como === 'pdf-foto' || como === 'foto' ? '<p class="pp-aviso">Era un escaneo: se leyó letra por letra, así que puede traer algún error. Échale un ojo.</p>' : ''}

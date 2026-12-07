@@ -581,6 +581,8 @@ document.addEventListener('click', e => {
     case 'meeting-edit': return S.meetingSheet(id);
     case 'new-meeting': return S.meetingSheet(null);
     case 'agree-task': return S.agreementTask(id, el.dataset.i);
+    case 'agree-off': return S.agreementOff(id, el.dataset.k || '');
+    case 'agree-on': return S.agreementOn(id);
     // agenda de la reunión
     case 'ag-add': return S.agendaAdd();
     case 'ag-cancel': return S.agendaCancel();

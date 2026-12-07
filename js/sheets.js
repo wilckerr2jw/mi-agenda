@@ -2709,7 +2709,9 @@ function meetingView(id, back) {
     return de.length ? `<p class="hint pick-h">${A.AGENDA_KINDS[k].h}</p><div class="mini-list">${de.map(punto).join('')}</div>` : '';
   }).join('');
   open({
-    title: `${ic('clip')} ${esc(m.title)}`, back,
+    // El título de la hoja es TEXTO: open() lo escapa. Antes llevaba el icono en HTML y
+    // el nombre ya escapado, así que salía el <svg> escrito tal cual y los acentos dobles.
+    title: m.title, back,
     body: `<div class="stack">
       <p class="hint">${esc(fmtLong(m.date))} de ${m.date.slice(0, 4)}${cuando ? ` · ${esc(cuando)}` : ''}</p>
       ${quien ? `<p class="meta">Con ${esc(quien)}</p>` : ''}
@@ -2784,6 +2786,7 @@ function agreementsHtml(m) {
   const list = M.parseAgreements(m);
   if (!list.length) return `<h3 class="sub-h">Acuerdos</h3><p class="hint">Escribe cada acuerdo en su propia línea (por ejemplo «Ana: los hermanos Pedro y Juan hablarán con ella») y aquí podrás convertirlo en tarea con un toque.</p>`;
   const pending = list.filter(a => !a.task).length;
+  const escondidos = M.acuerdosEscondidos(m);
   const noMe = !M.myNames().length;
   return `<h3 class="sub-h">${list.length === 1 ? 'Encontré 1 acuerdo' : `Encontré ${list.length} acuerdos`}${pending && pending < list.length ? ` · ${pending} sin tarea` : ''}</h3>
     ${noMe ? `<p class="hint pad">Para saber cuáles te tocan a ti, escribe tu nombre en ${M.isModuleVisible('informe') ? '<button class="link" data-a="profile">Mi perfil</button>' : 'Mi perfil'}.</p>` : ''}
@@ -2797,10 +2800,36 @@ function agreementsHtml(m) {
         ${a.responsibles.length ? `<span class="meta">Responsables: ${esc(a.responsibles.join(', '))}</span>` : ''}
         <span class="tag ${a.mine ? 'mine' : 'sup'}">${a.mine ? '👉 Te toca a ti' : '👁 Supervisas'}</span>
       </span>
-      ${a.task
-        ? `<button type="button" class="btn small ghost" data-a="task-in-sheet" data-id="${esc(a.task.id)}" data-bk="meeting" data-bid="${esc(m.id)}">✓ Ver tarea</button>`
-        : `<button type="button" class="btn small" data-a="agree-task" data-id="${esc(m.id)}" data-i="${i}">Crear tarea</button>`}
-    </div>`).join('')}</div>`;
+      <span class="agree-btns">
+        ${a.task
+          ? `<button type="button" class="btn small ghost" data-a="task-in-sheet" data-id="${esc(a.task.id)}" data-bk="meeting" data-bid="${esc(m.id)}">✓ Ver tarea</button>`
+          : `<button type="button" class="btn small" data-a="agree-task" data-id="${esc(m.id)}" data-i="${i}">Crear tarea</button>`}
+        ${a.task ? '' : `<button type="button" class="icon-btn agree-off" data-a="agree-off" data-id="${esc(m.id)}" data-k="${esc(a.key)}" aria-label="Esto no es un acuerdo" title="Esto no es un acuerdo: quitarlo de la lista">${ic('x', 'sm')}</button>`}
+      </span>
+    </div>`).join('')}</div>
+    ${escondidos ? `<p class="hint pad">${escondidos === 1 ? 'Quitaste 1 acuerdo de la lista' : `Quitaste ${escondidos} acuerdos de la lista`}. Tus notas no se tocaron. <button type="button" class="link sm" data-a="agree-on" data-id="${esc(m.id)}">Devolverlos</button></p>` : ''}`;
+}
+
+/** Quita un acuerdo de la lista. No toca tus notas: el texto se queda entero. */
+export function agreementOff(id, key) {
+  const m = store.get('meetings', id);
+  if (!m || !key) return;
+  const fuera = [...new Set([...M.acuerdosFuera(m), key])];
+  store.upsert('meetings', { ...m, acuerdosFuera: fuera });
+  refreshAgreements();
+  toast('Quitado de la lista. Tus notas no se tocaron.', 'Deshacer', () => {
+    const ahora = store.get('meetings', id);
+    if (ahora) store.upsert('meetings', { ...ahora, acuerdosFuera: M.acuerdosFuera(ahora).filter(k => k !== key) });
+    refreshAgreements();
+  });
+}
+
+/** Devuelve a la lista todo lo que se había descartado en esta reunión. */
+export function agreementOn(id) {
+  const m = store.get('meetings', id);
+  if (!m) return;
+  store.upsert('meetings', { ...m, acuerdosFuera: [] });
+  refreshAgreements();
 }
 
 // Guarda en Personas a alguien mencionado en un acuerdo, sin salir de la reunión

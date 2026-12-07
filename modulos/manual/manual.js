@@ -30,7 +30,7 @@ import { registrarSugeridor } from '../../js/sugerencias.js';
 
 const ID = 'manual';
 const NOMBRE = 'Manual de los ancianos';
-const ICONO = 'book';
+const ICONO = '📖';
 const FEATURE = 'general.manual';
 const LLAVE = 'miagenda.manual.v1';
 

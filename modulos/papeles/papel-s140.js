@@ -111,7 +111,7 @@ export default {
     return Math.min(1, puntos);
   },
 
-  leer(lineas) {
+  leer(lineas, { hoy } = {}) {
     const semanas = [];
     const dudas = [];
     let actual = null;
@@ -139,7 +139,7 @@ export default {
       if (/lectura semanal de la biblia/.test(plano)) {
         cerrar();
         const fechaCruda = limpiar((cs[0] || '').split('|')[0]);
-        actual = { id: '', date: fechaDeSemana(fechaCruda), kind: 'semana', parts: [], fechaCruda };
+        actual = { id: '', date: fechaDeSemana(fechaCruda, hoy), kind: 'semana', parts: [], fechaCruda };
         const { principal } = nombresDe(cs, 1);
         poner('presi', 'Presidencia', principal);
         return;

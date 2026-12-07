@@ -4,7 +4,7 @@ import { data, session, isCloud } from './store.js';
 import * as P from './perms.js';
 import { today, diffDays, fmtShort, fmtTime, norm, dateOf, parseISO, addDays } from './util.js';
 
-export const APP_VERSION = '10.18.0';
+export const APP_VERSION = '10.19.0';
 
 // ───────────── Tipos de perfil (los asigna el administrador en modo nube) ─────────────
 // Cada tipo decide qué categorías de evento y de Mi Informe se ofrecen. Lo ya guardado se sigue viendo igual.
@@ -1227,7 +1227,7 @@ export function resolveName(raw) {
 }
 
 // ───── Lectura de un acuerdo ─────
-const ROLE_WORDS = /^(precursor|precursora|anciano|siervo|publicador|publicadora|hermano|hermana|estudiante|coordinador|secretario|superintendente)$/i;
+const ROLE_WORDS = /^(precursor|precursora|anciano|siervo|publicador|publicadora|hermano|hermana|estudiante|coordinador|secretario|superintendente|conductor|lector|presidente|auxiliar|acomodador)$/i;
 const RESP_VERBS = /\b(hablaran|hablara|haran|hara|visitaran|visitara|quedo en|quedaron en|daran|dara|iran|ira|se encargaran|se encargara|llamaran|llamara|acompanaran|acompanara|revisaran|revisara|conversaran|conversara|atenderan|atendera)\b/g;
 const HERMANOS = /\b(los|las) hermanos?\b|\b(los|las) hermanas\b|\bel hermano\b|\bla hermana\b/g;
 
@@ -1239,7 +1239,7 @@ const looksLikeName = str => { const w = String(str).trim().split(/\s+/);
   if (resolveName(str)) return true;
   return !NOT_NAMES.has(norm(w[0])) && !/\d/.test(str) && w.every((x, i) => /^[A-ZÁÉÍÓÚÑ]/.test(x) || (i && PARTICLES.has(x.toLowerCase()))); };
 // Palabras que indican un tema y no una persona antes de los dos puntos («Reunión de precursores: …»)
-const NOT_SUBJECT = /\b(reunion|protocolo|recordatorio|tareas?|texto|anuncio|comite|cuerpo|departamento|organigrama|nota|acuerdos?|capacitacion|asamblea|visita del|programa|limpieza|mantenimiento|informe|cuentas|territorio|grupo)\b/;
+const NOT_SUBJECT = /\b(reunion|protocolo|recordatorio|tareas?|texto|anuncio|comite|cuerpo|departamento|organigrama|nota|acuerdos?|capacitacion|asamblea|visita del|programa|limpieza|mantenimiento|informe|cuentas|territorio|grupo|evaluacion|nombramientos?|seguimiento|cambio|horarios?|solicitudes?|asignaciones?|conmemoracion|resolucion|iniciativa|distribucion|situacion|salon|discurso|miscelaneos?)\b/;
 // «Enrique: hablar con…» → el nombre es quien lo hace (empieza con un verbo en infinitivo)
 const STARTS_INFINITIVE = /^[a-záéíóúñ]{2,}(ar|er|ir)\b/i;   // «visitarla» (con la/lo) sí habla de la persona
 // «Protocolo de la reunión: Ana, Luisa y Marta» → los nombres del final son los responsables
@@ -1266,7 +1266,9 @@ function findSubject(text) {
     caps.push(w);
   }
   while (caps.length && PARTICLES.has(caps[caps.length - 1].toLowerCase())) caps.pop();
-  if (caps.length >= 2) return { raw: caps.join(' '), body: words.slice(caps.length).join(' ') };
+  // Mismo filtro que arriba: «Evaluación de Nombramientos» va en mayúsculas y parece un nombre,
+  // pero es el título del punto. Sin esto, la app ofrecía agregarlo a Personas.
+  if (caps.length >= 2 && !NOT_SUBJECT.test(norm(caps.join(' ')))) return { raw: caps.join(' '), body: words.slice(caps.length).join(' ') };
   return { raw: '', body: text };
 }
 
@@ -1328,7 +1330,7 @@ function makeTitle(text, subject) {
 }
 
 // Acuerdos encontrados en una reunión: a quién atender, responsables, si te toca a ti, fecha y si ya tienen tarea
-export function parseAgreements(m) {
+export function parseAgreements(m, { todos = false } = {}) {
   const raw = String(m.notes || '').split(/\r?\n/).filter(l => l.trim());
   const lines = raw.map(l => l.replace(/\s+/g, ' ').trim());
   // Si la nota tiene una sección «Tareas:» o «Acuerdos:», solo cuenta lo que está debajo (el resto es contexto, como el organigrama)
@@ -1377,7 +1379,46 @@ export function parseAgreements(m) {
       task: tasks.find(t => t.fromAgreement === key) || null,
     };
   }).filter(a => a.key.length > 2);
-  return rescatarTareas(list, tasks);
+  return rescatarTareas(sinRepetidos(list, m, todos), tasks);
+}
+
+/**
+ * Quita los acuerdos repetidos y los que descartaste a mano.
+ *
+ * Repetidos: dos líneas iguales (aunque cambien mayúsculas, tildes o espacios) son un solo
+ * acuerdo. Pasa cuando se pega el acta dos veces o cuando un punto viene arrastrado de la
+ * reunión anterior. Los detalles de las dos se juntan, para no perder nada.
+ *
+ * Descartados: lo que el acuerdo no era —un encabezado, una nota suelta— se quita desde la
+ * pantalla y se guarda en la reunión (`m.acuerdosFuera`). No se borra nada de tus notas:
+ * el texto sigue entero y el acuerdo se puede devolver cuando quieras.
+ */
+function sinRepetidos(list, m, todos) {
+  const fuera = new Set(todos ? [] : acuerdosFuera(m));
+  const porClave = new Map();
+  for (const a of list) {
+    if (fuera.has(a.key)) continue;
+    const ya = porClave.get(a.key);
+    if (!ya) { porClave.set(a.key, a); continue; }
+    (a.details || []).forEach(d => { if (!ya.details.includes(d)) ya.details.push(d); });
+  }
+  return [...porClave.values()];
+}
+
+/** Las claves de los acuerdos que se descartaron en esta reunión. */
+export const acuerdosFuera = m => (Array.isArray(m?.acuerdosFuera) ? m.acuerdosFuera : []);
+
+/**
+ * Cuántos acuerdos descartaste a mano en esta reunión y se pueden devolver.
+ *
+ * Los repetidos NO se cuentan: esos se juntan en silencio porque son el mismo acuerdo
+ * escrito dos veces, y no hay nada que devolver. Aquí solo va lo que quitaste tú.
+ * Se cuentan los que siguen estando en las notas: si borraste el texto, la clave sobra.
+ */
+export function acuerdosEscondidos(m) {
+  const fuera = new Set(acuerdosFuera(m));
+  if (!fuera.size) return 0;
+  return new Set(parseAgreements(m, { todos: true }).filter(a => fuera.has(a.key)).map(a => a.key)).size;
 }
 
 // Al corregir la redacción de un acuerdo cambia su clave, y la tarea que ya se había creado

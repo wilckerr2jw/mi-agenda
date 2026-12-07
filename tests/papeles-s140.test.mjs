@@ -30,8 +30,11 @@ const HOJA = ['CONGREGACION CENTRO  Programa para la reunión de entre semana',
   ...SEMANA('5-11 de octubre', 'LUIS PEREZ'),
   ...SEMANA('12-18 de octubre', 'CARLOS MORA')];
 
-const leer = (lineas = HOJA) => s140.leer(lineas);
-const semanas = (lineas = HOJA) => leer(lineas).registros[0]?.items || [];
+// La fecha de hoy se fija a proposito: sin ano escrito, el lector decide el ano mirando
+// si el mes ya paso. Sin fijarla, estas pruebas empezaban a fallar solas al cambiar el mes.
+const HOY = '2026-10-01';
+const leer = (lineas = HOJA, hoy = HOY) => s140.leer(lineas, { hoy });
+const semanas = (lineas = HOJA, hoy = HOY) => leer(lineas, hoy).registros[0]?.items || [];
 const parte = (s, k) => s.parts.find(p => p.k === k);
 
 // ───────────── Reconocer la hoja ─────────────

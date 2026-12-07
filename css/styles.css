@@ -1824,3 +1824,9 @@ input:focus, select:focus, textarea:focus { background: var(--surface); outline:
 @media (prefers-reduced-motion: reduce) {
   .notice-group > summary::after { transition: none; }
 }
+
+/* ───── v10.19 · Acuerdos: el botón de quitar al lado del de crear ───── */
+.card.agree .agree-btns { flex: none; display: flex; align-items: center; gap: 4px; }
+/* «Esto no es un acuerdo»: discreto, porque es la excepción, pero con sitio para el dedo */
+.card.agree .agree-off { width: 40px; height: 40px; color: var(--ink-2); }
+.card.agree .agree-off:hover, .card.agree .agree-off:focus-visible { color: var(--warn); }

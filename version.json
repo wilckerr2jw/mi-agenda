@@ -1,9 +1,10 @@
 {
-  "version": "10.18.0",
+  "version": "10.19.0",
   "avisar": true,
   "notes": [
-    "📚 Ya se puede subir «Organizados para hacer la voluntad de Jehová» junto al manual de ancianos",
-    "🔎 Con los dos cargados, cada punto sugiere la referencia de cada libro",
-    "✨ Arreglada la lectura de los PDF que traen los acentos sueltos"
+    "🔁 Los acuerdos repetidos se juntan solos: ya no sale el mismo punto dos veces",
+    "✕ Y lo que no era un acuerdo se quita de la lista sin tocar tus notas",
+    "👤 Los títulos de los puntos ya no se leen como personas nuevas",
+    "📝 Arreglado el nombre de la reunión, que salía con código dentro"
   ]
 }
