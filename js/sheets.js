@@ -2690,6 +2690,11 @@ export function meetingOpen(id, back) {
   meetingView(id, back);
 }
 
+// «✎ Editar» al lado de un bloque de la reunión pasada: abre el formulario con el cursor ya
+// puesto en ese campo. El botón del pie sigue estando, pero queda al final de una hoja larga
+// y desde el texto no se veía que aquello se pudiera cambiar.
+const editarBtn = (id, campo) => `<button type="button" class="link sm" data-a="meeting-edit" data-id="${esc(id)}" data-f="${esc(campo)}">✎ Editar</button>`;
+
 function meetingView(id, back) {
   const m = store.get('meetings', id);
   if (!m) return;
@@ -2717,8 +2722,9 @@ function meetingView(id, back) {
       ${quien ? `<p class="meta">Con ${esc(quien)}</p>` : ''}
     </div>
     ${bloques ? `<section><h3 class="sub-h">Agenda</h3>${bloques}</section>` : ''}
-    ${m.topics ? `<section><h3 class="sub-h">Otros temas</h3><p class="prose">${esc(m.topics)}</p></section>` : ''}
-    ${m.notes ? `<section><h3 class="sub-h">Acuerdos y notas</h3><p class="prose">${esc(m.notes)}</p></section>` : ''}
+    ${m.topics ? `<section><div class="sec-h sub"><h3 class="sub-h">Otros temas</h3>${editarBtn(m.id, '#topics')}</div><p class="prose">${esc(m.topics)}</p></section>` : ''}
+    <section><div class="sec-h sub"><h3 class="sub-h">Acuerdos y notas</h3>${editarBtn(m.id, '#notes')}</div>
+      ${m.notes ? `<p class="prose">${esc(m.notes)}</p>` : '<p class="hint">Todavía no hay acuerdos escritos. Toca «Editar» para anotarlos.</p>'}</section>
     <section id="agree-box">${agreementsHtml(m)}</section>
     <section><h3 class="sub-h">Tareas de esta reunión</h3>
       ${linked.length ? `<div class="stack">${linked.map(t => `<button class="card mini" data-a="task-in-sheet" data-id="${esc(t.id)}" data-bk="meeting" data-bid="${esc(m.id)}"><strong>${esc(t.title)}</strong><span class="meta">${esc(M.STATUS[t.status] || '')}</span></button>`).join('')}</div>` : '<p class="hint">Todavía no hay tareas.</p>'}
@@ -2730,7 +2736,12 @@ function meetingView(id, back) {
   });
 }
 
-export function meetingSheet(id, back) {
+/**
+ * El formulario de la reunión. `foco` dice en qué campo dejar el cursor: al venir desde el
+ * «Editar» que está junto a «Acuerdos y notas», se abre ya en esa casilla y no hay que
+ * recorrer toda la hoja para arreglar una línea.
+ */
+export function meetingSheet(id, back, foco = '') {
   const m = id ? store.get('meetings', id) : null;
   agendaDraft = (m?.agenda || []).map(x => ({ ...x }));
   agendaEditIdx = -1;
@@ -2743,7 +2754,7 @@ export function meetingSheet(id, back) {
   const linked = m ? data.tasks.filter(t => t.meetingId === m.id) : [];
   const linkedNotes = m ? data.notes.filter(n => n.meetingId === m.id) : [];
   open({
-    title: m ? 'Editar reunión' : 'Nueva reunión', back, focus: m ? null : '#title',
+    title: m ? 'Editar reunión' : 'Nueva reunión', back, focus: foco || (m ? null : '#title'),
     body: `${formTag('meeting', m?.id)}
       ${fld('Título', `<input id="title" name="title" required maxlength="120" value="${esc(v.title)}" placeholder="Ej. Reunión con el coordinador">`, 'title')}
       <div class="two">

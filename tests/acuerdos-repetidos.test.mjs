@@ -170,3 +170,10 @@ test('no se ofrecen responsables con el nombre vacío', () => {
   ].join('\n')));
   todos.forEach(a => (a.responsibles || []).forEach(r => assert.ok(String(r).trim(), `responsable vacío en «${a.title}»`)));
 });
+
+test('un cargo con dos puntos tampoco es una persona', () => {
+  limpiar();
+  assert.equal(sujeto('Conductor de la Atalaya: Rafael a partir de enero'), '');
+  assert.equal(sujeto('Secretario: revisar el archivo de la congregación'), '');
+  assert.equal(sujeto('Superintendente de servicio: preparar la reunión'), '');
+});

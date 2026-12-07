@@ -1,10 +1,8 @@
 {
-  "version": "10.19.0",
+  "version": "10.20.0",
   "avisar": true,
   "notes": [
-    "🔁 Los acuerdos repetidos se juntan solos: ya no sale el mismo punto dos veces",
-    "✕ Y lo que no era un acuerdo se quita de la lista sin tocar tus notas",
-    "👤 Los títulos de los puntos ya no se leen como personas nuevas",
-    "📝 Arreglado el nombre de la reunión, que salía con código dentro"
+    "✎ Editar una reunión pasada desde donde está el texto: abre ya en ese campo",
+    "👤 Un cargo («Conductor de la Atalaya») ya no se ofrece como persona nueva"
   ]
 }

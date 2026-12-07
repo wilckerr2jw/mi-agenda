@@ -4,7 +4,7 @@ import { data, session, isCloud } from './store.js';
 import * as P from './perms.js';
 import { today, diffDays, fmtShort, fmtTime, norm, dateOf, parseISO, addDays } from './util.js';
 
-export const APP_VERSION = '10.19.0';
+export const APP_VERSION = '10.20.0';
 
 // ───────────── Tipos de perfil (los asigna el administrador en modo nube) ─────────────
 // Cada tipo decide qué categorías de evento y de Mi Informe se ofrecen. Lo ya guardado se sigue viendo igual.
@@ -1254,7 +1254,11 @@ function tailNames(text) {
 // Quién es el acuerdo («Nombre: …» al inicio, o un nombre al comienzo de la línea)
 function findSubject(text) {
   const colon = text.match(/^([^:]{2,45}):\s*(.+)$/);
-  if (colon && colon[1].trim().split(/\s+/).length <= 5 && !/\d/.test(colon[1]) && !NOT_SUBJECT.test(norm(colon[1]))) return { raw: colon[1].trim(), body: colon[2].trim() };
+  // Un cargo no es una persona: «Conductor de la Atalaya: …», «Secretario: …». Se mira la
+  // primera palabra, que es donde va el cargo, y así «Conductor» no acaba en Personas.
+  const esCargo = t => ROLE_WORDS.test(norm(t).split(' ')[0] || '');
+  if (colon && colon[1].trim().split(/\s+/).length <= 5 && !/\d/.test(colon[1])
+    && !NOT_SUBJECT.test(norm(colon[1])) && !esCargo(colon[1])) return { raw: colon[1].trim(), body: colon[2].trim() };
   const words = text.split(/\s+/);
   for (let n = Math.min(4, words.length - 1); n >= 1; n--) {   // un nombre de tu lista al comienzo
     const hit = resolveName(words.slice(0, n).join(' '));

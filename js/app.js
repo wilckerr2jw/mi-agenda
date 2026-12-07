@@ -578,7 +578,7 @@ document.addEventListener('click', e => {
       return S.noteSheet(id, () => (bk === 'person' ? S.personDetail(bid) : S.meetingSheet(bid)));
     }
     case 'meeting': return S.meetingOpen(id);
-    case 'meeting-edit': return S.meetingSheet(id);
+    case 'meeting-edit': return S.meetingSheet(id, null, el.dataset.f || '');
     case 'new-meeting': return S.meetingSheet(null);
     case 'agree-task': return S.agreementTask(id, el.dataset.i);
     case 'agree-off': return S.agreementOff(id, el.dataset.k || '');
